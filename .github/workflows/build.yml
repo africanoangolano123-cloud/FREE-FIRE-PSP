@@ -16,7 +16,7 @@ jobs:
       - name: Verify required game assets
         run: |
           test -f game.dat || { echo "game.dat is missing"; exit 1; }
-          test -f ICON0.PNG || { echo "ICON0.PNG is missing"; exit 1; }
+          test -f 'ICON0 (1).PNG' || { echo "ICON0 (1).PNG is missing"; exit 1; }
           test -f PIC1.PNG || { echo "PIC1.PNG is missing"; exit 1; }
       - name: Build EBOOT.PBP
         run: make
