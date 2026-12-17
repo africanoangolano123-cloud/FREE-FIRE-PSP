@@ -16,7 +16,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define BUF_WIDTH  512
 #define SCR_WIDTH  480
 #define SCR_HEIGHT 272
-#define MAP_LIMIT  38.0f
+#define MAP_LIMIT  350.0f
 
 #define NUM_CHARS   4
 #define NUM_WEAPONS 4
@@ -147,7 +147,9 @@ int main(int argc, char *argv[]) {
     float px = 0.0f, pz = 0.0f, face = 0.0f, camYaw = 0.0f;
     int character = 0, weapon = 0;
     unsigned int prevButtons = 0;
-    const float camDist = 4.5f, camHeight = 2.6f, speed = 0.08f;
+    const float camDist = 4.0f, camHeight = 2.35f, speed = 0.10f;
+    float vx = 0.0f, vz = 0.0f;
+    const float friction = 0.84f;
 
     while (1) {
         SceCtrlData pad;
@@ -166,18 +168,23 @@ int main(int argc, char *argv[]) {
         if (fabsf(ax) < 0.2f) ax = 0;
         if (fabsf(ay) < 0.2f) ay = 0;
 
-        if (ax != 0 || ay != 0) {
+        {
             float fx = sinf(camYaw), fz = cosf(camYaw);
             float rx = -cosf(camYaw), rz = sinf(camYaw);
             float mx = fx * (-ay) + rx * ax;
             float mz = fz * (-ay) + rz * ax;
-            px += mx * speed;
-            pz += mz * speed;
-            if (px >  MAP_LIMIT) px =  MAP_LIMIT;
-            if (px < -MAP_LIMIT) px = -MAP_LIMIT;
-            if (pz >  MAP_LIMIT) pz =  MAP_LIMIT;
-            if (pz < -MAP_LIMIT) pz = -MAP_LIMIT;
-            face = atan2f(mx, mz);
+            float ml = sqrtf(mx * mx + mz * mz);
+            if (ml > 1.0f) { mx /= ml; mz /= ml; }
+            vx = vx * friction + mx * speed * (1.0f - friction);
+            vz = vz * friction + mz * speed * (1.0f - friction);
+            px += vx;
+            pz += vz;
+            if (px > MAP_LIMIT) { px = MAP_LIMIT; vx = 0.0f; }
+            if (px < -MAP_LIMIT) { px = -MAP_LIMIT; vx = 0.0f; }
+            if (pz > MAP_LIMIT) { pz = MAP_LIMIT; vz = 0.0f; }
+            if (pz < -MAP_LIMIT) { pz = -MAP_LIMIT; vz = 0.0f; }
+            if (fabsf(vx) + fabsf(vz) > 0.001f)
+                face = atan2f(vx, vz);
         }
 
         sceGuStart(GU_DIRECT, list);
@@ -187,10 +194,10 @@ int main(int argc, char *argv[]) {
 
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
-        sceGumPerspective(65.0f, 16.0f / 9.0f, 0.3f, 1000.0f);
+        sceGumPerspective(68.0f, 16.0f / 9.0f, 0.5f, 2000.0f);
 
         ScePspFVector3 eye = { px - sinf(camYaw) * camDist, camHeight, pz - cosf(camYaw) * camDist };
-        ScePspFVector3 center = { px, 1.4f, pz };
+        ScePspFVector3 center = { px, 1.25f, pz };
         ScePspFVector3 up = { 0.0f, 1.0f, 0.0f };
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
@@ -205,6 +212,8 @@ int main(int argc, char *argv[]) {
         sceGumLoadIdentity();
         sceGumTranslate(&pos);
         sceGumRotateY(face);
+        ScePspFVector3 charScale = { 0.90f, 0.90f, 0.90f };
+        sceGumScale(&charScale);
         draw_model(MODEL_CHAR0 + character);
 
         ScePspFVector3 hand = { -0.25f, 1.15f, 0.45f };
