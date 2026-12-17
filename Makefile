@@ -9,7 +9,7 @@ LIBS = -lpspgum -lpspgu -lm
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = Free Fire PSP
-PSP_EBOOT_ICON = ICON0.PNG
+PSP_EBOOT_ICON = ICON0 (1).PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 
 PSPSDK = $(shell psp-config --pspsdk-path)
